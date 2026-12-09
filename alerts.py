@@ -26,6 +26,21 @@ RECEIPT_URL = "https://api.pushover.net/1/receipts/{receipt}.json?token={token}"
 _last_sent = {}
 _lock = threading.Lock()
 _receipts = []          # receipts of emergency alerts sent since start (for stop_ringing)
+_events = []            # recent alerts, shown as a flash on every open page
+_event_id = 0
+
+
+def _record_event(title, message):
+    global _event_id
+    with _lock:
+        _event_id += 1
+        _events.append({"id": _event_id, "ts": time.time(), "title": title, "message": message})
+        del _events[:-50]
+
+
+def recent_events(since=0):
+    with _lock:
+        return {"last": _event_id, "events": [e for e in _events if e["id"] > since]}
 
 
 def _cooldown_ok(key, cooldown):
@@ -84,6 +99,7 @@ def ring_me(message, title="ALERT", key=None, cooldown=None, url=None,
     cooldown = cooldown if cooldown is not None else int(os.environ.get("ALERT_COOLDOWN_SECS", 300))
     if not _cooldown_ok(key, cooldown):
         return {"ok": False, "skipped": "cooldown", "key": key}
+    _record_event(title, message)
     return _send(message, title, priority=2, sound=sound, url=url,
                  retry=retry, expire=expire)
 

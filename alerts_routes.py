@@ -23,7 +23,7 @@ import json
 
 from flask import Blueprint, jsonify, request, render_template_string
 
-from alerts import ring_me, receipt_status, stop_ringing
+from alerts import ring_me, receipt_status, stop_ringing, recent_events
 import price_alerts
 
 alerts_bp = Blueprint("alerts", __name__)
@@ -35,6 +35,11 @@ def test_alert():
     res = ring_me("Test alert from Virtual Analyser - tap to acknowledge",
                   title="TEST", key="test", cooldown=10, retry=30, expire=90)
     return jsonify(res), (200 if res.get("ok") else 400)
+
+
+@alerts_bp.route("/api/alerts/events")
+def alert_events():
+    return jsonify(recent_events(int(request.args.get("since", 0) or 0)))
 
 
 @alerts_bp.route("/api/alerts/stop", methods=["POST"])
@@ -272,4 +277,64 @@ def init_alert_button(app):
                     resp.set_data(html[:i] + ALERT_BUTTON + html[i:])
         except Exception as e:
             print(f"alert button inject skipped: {e}")
+        return resp
+
+
+# ---- Screen flash: every open page polls for new alerts and flashes red ----
+ALERT_FLASH = """
+<style>
+ @keyframes vaFlash{0%,100%{background:rgba(229,72,77,0)}50%{background:rgba(229,72,77,.55)}}
+ #va-flash{position:fixed;inset:0;z-index:100000;pointer-events:none;display:none;animation:vaFlash .8s ease-in-out infinite}
+ #va-flash-box{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100001;display:none;
+   background:#e5484d;color:#fff;font-family:-apple-system,system-ui,sans-serif;border-radius:12px;
+   padding:16px 20px;box-shadow:0 8px 30px rgba(0,0,0,.6);max-width:92vw;min-width:280px}
+ #va-flash-box b{display:block;font-size:13px;letter-spacing:.06em;opacity:.9}
+ #va-flash-box div{font-size:17px;font-weight:600;margin:6px 0 12px}
+ #va-flash-box button{background:#fff;color:#e5484d;border:0;border-radius:8px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer;margin-right:6px}
+</style>
+<div id="va-flash"></div>
+<div id="va-flash-box"><b id="va-flash-title">ALERT</b><div id="va-flash-msg"></div>
+ <button id="va-flash-ok">OK</button><button id="va-flash-stop">Stop phone ringing</button></div>
+<script>
+(function(){
+  var last=null, title0=document.title, tInt=null;
+  var ov=document.getElementById('va-flash'), box=document.getElementById('va-flash-box');
+  function stopFlash(){ ov.style.display='none'; box.style.display='none';
+    if(tInt){clearInterval(tInt);tInt=null;document.title=title0;} }
+  function show(e){
+    document.getElementById('va-flash-title').textContent=(e.title||'ALERT')+'  ·  '+new Date(e.ts*1000).toLocaleTimeString();
+    document.getElementById('va-flash-msg').textContent=e.message;
+    ov.style.display='block'; box.style.display='block';
+    if(!tInt){ var on=false; tInt=setInterval(function(){ on=!on; document.title=on?'🚨 '+(e.title||'ALERT'):title0; },700); }
+    setTimeout(function(){ ov.style.display='none'; },20000);   // flashing stops after 20s, banner stays until OK
+  }
+  document.getElementById('va-flash-ok').onclick=stopFlash;
+  document.getElementById('va-flash-stop').onclick=function(){
+    fetch('/api/alerts/stop',{method:'POST',credentials:'same-origin'}); stopFlash(); };
+  async function poll(){
+    try{
+      var j=await (await fetch('/api/alerts/events?since='+(last||0),{credentials:'same-origin'})).json();
+      if(last!==null && j.last<last){ last=j.last; return; }   // server restarted
+      if(last!==null && j.events && j.events.length){ show(j.events[j.events.length-1]); }
+      last=j.last;
+    }catch(e){}
+  }
+  poll(); setInterval(poll,5000);
+})();
+</script>
+"""
+
+
+def init_alert_flash(app):
+    @app.after_request
+    def _inject_alert_flash(resp):
+        try:
+            if (resp.status_code == 200 and resp.mimetype == "text/html"
+                    and not resp.direct_passthrough and not resp.is_streamed):
+                html = resp.get_data(as_text=True)
+                if "</body>" in html and 'id="va-flash"' not in html:
+                    i = html.rfind("</body>")
+                    resp.set_data(html[:i] + ALERT_FLASH + html[i:])
+        except Exception as e:
+            print(f"alert flash inject skipped: {e}")
         return resp
