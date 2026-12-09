@@ -3,3 +3,4 @@ __pycache__/
 .env
 signals.db
 _to_delete/
+btc_leverage_history.json

@@ -116,6 +116,23 @@ input:focus{border-color:var(--accent)}
 .sl2::after{content:'';flex:1;height:1px;background:var(--border)}
 .note{background:rgba(255,184,77,.06);border:1px solid rgba(255,184,77,.2);border-radius:6px;padding:12px 14px;font-family:var(--mono);font-size:11px;color:var(--warn);line-height:1.7;margin-top:10px}
 .hidden{display:none}
+
+.lev-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lev-head .ct{margin:0}
+.lev-badge{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:3px;border:1px solid var(--border);color:var(--muted)}
+.lev-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
+.lev-tiles .stat{padding:12px 14px}.lev-tiles .sv{font-size:20px}
+@media(max-width:900px){.lev-tiles{grid-template-columns:repeat(2,1fr)}}
+.lev-read{font-family:var(--mono);font-size:11px;line-height:1.6;padding:10px 12px;border-radius:6px;border:1px solid var(--border);background:rgba(255,255,255,.02);margin-bottom:12px}
+.lev-legend{display:flex;gap:14px;font-family:var(--mono);font-size:9px;margin:6px 0 12px;flex-wrap:wrap;color:var(--muted)}
+.lev-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+.lev-tbl th{text-align:right;font-size:9px;letter-spacing:1px;color:var(--muted);font-weight:400;padding:4px 6px;border-bottom:1px solid var(--border)}
+.lev-tbl td{text-align:right;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.04)}
+.lev-tbl th:first-child,.lev-tbl td:first-child{text-align:left}
+.lev-tbl tr.down td{color:var(--muted);opacity:.6}
+.lev-liqs{list-style:none;margin:0;padding:0;max-height:230px;overflow-y:auto;font-family:var(--mono);font-size:11px}
+.lev-liqs li{display:grid;grid-template-columns:52px 64px 1fr 80px;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.lev-sub{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -198,6 +215,38 @@ input:focus{border-color:var(--accent)}
   <div class="ss" id="gf-updated" style="margin-top:10px;font-size:10px">Loading GammaFlip data…</div>
 </div>
 
+
+<!-- BTC leverage: perps OI (in BTC), funding, liquidations -->
+<div class="card" id="lev-card" style="margin-bottom:18px">
+  <div class="lev-head">
+    <div class="ct">BTC LEVERAGE · PERPS OPEN INTEREST &amp; FUNDING</div>
+    <span class="lev-badge" id="lev-regime">—</span>
+  </div>
+  <div class="lev-tiles">
+    <div class="stat"><div class="sl">OPEN INT. (BTC)</div><div class="sv" id="lev-oi">—</div><div class="ss" id="lev-oi-usd">—</div></div>
+    <div class="stat"><div class="sl">OI Δ 4H · IN BTC</div><div class="sv" id="lev-d4">—</div><div class="ss" id="lev-d-sub">1h — · 24h —</div></div>
+    <div class="stat"><div class="sl">FUNDING · OI-WTD 8H</div><div class="sv" id="lev-fund">—</div><div class="ss" id="lev-fund-ann">—</div></div>
+    <div class="stat"><div class="sl">PRICE Δ 4H</div><div class="sv" id="lev-p4">—</div><div class="ss" id="lev-p-sub">1h — · 24h —</div></div>
+    <div class="stat"><div class="sl">LIQUIDATIONS · 1H</div><div class="sv" id="lev-liq1" style="font-size:16px">—</div><div class="ss" id="lev-liq-sub">—</div></div>
+  </div>
+  <div class="lev-read" id="lev-read">Loading leverage data…</div>
+  <canvas id="lev-canvas" style="width:100%;height:190px;display:block;border-radius:4px;background:rgba(255,255,255,.02);border:1px solid var(--border)"></canvas>
+  <div class="lev-legend">
+    <span style="color:#f7931a">■ BTC PRICE</span><span style="color:#6eb4ff">■ OPEN INTEREST (BTC)</span>
+    <span>BARS = FUNDING (GREEN LONGS PAY · RED SHORTS PAY)</span><span id="lev-bf"></span>
+  </div>
+  <div class="g2" style="margin-bottom:0">
+    <div>
+      <div class="lev-sub">BY VENUE</div>
+      <table class="lev-tbl"><thead><tr><th>VENUE</th><th>OI BTC</th><th>OI $</th><th>SHARE</th><th>FUNDING 8H</th></tr></thead><tbody id="lev-venues"></tbody></table>
+    </div>
+    <div>
+      <div class="lev-sub">LIQUIDATIONS ≥ $50K · <span id="lev-liq-src"></span></div>
+      <ul class="lev-liqs" id="lev-liqs"><li class="ss" style="display:block">Waiting for liquidations…</li></ul>
+    </div>
+  </div>
+  <div class="ss" id="lev-upd" style="margin-top:10px;font-size:10px"></div>
+</div>
 
 <!-- Oil: positioning (compact) + news, side by side under gamma -->
 <div class="g2 oil-row">
@@ -490,7 +539,94 @@ async function fetchOilNews() {
   } catch (e) { ul.innerHTML = '<li class="ss">News feed unavailable.</li>'; }
 }
 
+// ── BTC leverage panel ─────────────────────────────────────
+const levState = { d: null };
+function levUsd(n) { if (n === null || n === undefined) return '—'; const a = Math.abs(n); return (n < 0 ? '−' : '') + '$' + (a >= 1e9 ? (a/1e9).toFixed(2) + 'B' : a >= 1e6 ? (a/1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a/1e3) + 'k' : Math.round(a)); }
+function levPct(v, dp) { if (v === null || v === undefined) return '—'; return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(dp === undefined ? 2 : dp) + '%'; }
+function levCol(v) { return v > 0 ? '#7fff6e' : v < 0 ? '#ff4d6e' : ''; }
+function levFund(f) { return f === null || f === undefined ? '—' : (f >= 0 ? '+' : '−') + Math.abs(f * 100).toFixed(4) + '%'; }
+const LEV_REGIME_COL = { 'Long build-up': '#7fff6e', 'Short build-up': '#ff4d6e', 'Long unwind': '#ffb84d', 'Short covering': '#6eb4ff', 'Flat OI': '#5a6480' };
+async function fetchLeverage() {
+  const upd = document.getElementById('lev-upd');
+  try {
+    const d = await fetch('/api/btc-leverage').then(r => r.json());
+    if (!d.ok) { document.getElementById('lev-read').textContent = d.error || 'Leverage feed unavailable.'; return; }
+    levState.d = d;
+    const $ = id => document.getElementById(id);
+    $('lev-oi').textContent = Math.round(d.oi_btc).toLocaleString() + ' ₿';
+    $('lev-oi-usd').textContent = levUsd(d.oi_usd) + ' notional';
+    const D = d.deltas || {}, g = (k, f) => D[k] ? D[k][f] : null;
+    $('lev-d4').textContent = levPct(g('4h', 'oi_btc_pct')); $('lev-d4').style.color = levCol(g('4h', 'oi_btc_pct'));
+    $('lev-d-sub').textContent = '1h ' + levPct(g('1h', 'oi_btc_pct')) + ' · 24h ' + levPct(g('24h', 'oi_btc_pct')) +
+      (D['24h'] && D['24h'].oi_btc_chg !== undefined ? ' (' + (D['24h'].oi_btc_chg > 0 ? '+' : '') + Math.round(D['24h'].oi_btc_chg).toLocaleString() + ' ₿)' : '');
+    $('lev-p4').textContent = levPct(g('4h', 'price_pct')); $('lev-p4').style.color = levCol(g('4h', 'price_pct'));
+    $('lev-p-sub').textContent = '1h ' + levPct(g('1h', 'price_pct')) + ' · 24h ' + levPct(g('24h', 'price_pct'));
+    $('lev-fund').textContent = levFund(d.funding_8h); $('lev-fund').style.color = levCol(d.funding_8h);
+    $('lev-fund-ann').textContent = levPct(d.funding_ann * 100, 1) + ' annualized · ' + (d.funding_8h >= 0 ? 'longs pay' : 'shorts pay');
+    const L = d.liq || {}, l1 = L['1h'] || {}, l24 = L['24h'] || {};
+    $('lev-liq1').innerHTML = '<span style="color:#ff4d6e">' + levUsd(l1.long) + ' L</span> · <span style="color:#7fff6e">' + levUsd(l1.short) + ' S</span>';
+    const since = L.since ? new Date(L.since).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) : '';
+    $('lev-liq-sub').textContent = '24h ' + levUsd(l24.long) + ' L · ' + levUsd(l24.short) + ' S' + (l24.complete ? '' : ' (since ' + since + ')');
+    const src = L.sources || {}, live = Object.keys(src).filter(k => src[k] === 'live');
+    $('lev-liq-src').textContent = live.length ? live.join(' · ').toUpperCase() : 'CONNECTING';
+    const rg = d.regime || 'Collecting';
+    $('lev-regime').textContent = rg.toUpperCase() + (D['4h'] ? ' · 4H' : D['1h'] ? ' · 1H' : '');
+    const rc = LEV_REGIME_COL[rg] || '#5a6480';
+    $('lev-regime').style.color = rc; $('lev-regime').style.borderColor = rc;
+    $('lev-read').textContent = d.read; $('lev-read').style.borderColor = rc;
+    $('lev-venues').innerHTML = (d.venues || []).map(v => v.ok
+      ? '<tr><td>' + esc(v.name) + '</td><td>' + Math.round(v.oi_btc).toLocaleString() + '</td><td>' + levUsd(v.oi_usd) + '</td><td>' + v.share + '%</td><td style="color:' + levCol(v.funding_8h) + '">' + levFund(v.funding_8h) + (v.fund_hrs && v.fund_hrs !== 8 ? ' <span style="color:var(--muted)">(' + v.fund_hrs + 'h)</span>' : '') + '</td></tr>'
+      : '<tr class="down"><td>' + esc(v.name) + '</td><td colspan="4" title="' + esc(v.err || '') + '">unavailable</td></tr>').join('');
+    const ul = $('lev-liqs'), rl = d.recent_liqs || [];
+    ul.innerHTML = rl.length ? rl.map(x => '<li><span style="color:var(--muted)">' + new Date(x.t).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) + '</span><span style="color:' + (x.side === 'long' ? '#ff4d6e' : '#7fff6e') + ';font-weight:700">' + x.side.toUpperCase() + '</span><span style="color:var(--muted)">' + esc(x.v) + ' @ ' + Math.round(x.px).toLocaleString() + '</span><span style="text-align:right;font-weight:700">' + levUsd(x.usd) + '</span></li>').join('')
+      : '<li class="ss" style="display:block">No liquidations ≥ $50k since ' + since + '.</li>';
+    const bf = (d.history || []).filter(p => p.bf).length;
+    $('lev-bf').textContent = bf ? '· DASHED = BACKFILLED (BINANCE/BYBIT HISTORY)' : '';
+    upd.textContent = 'Updated ' + new Date(d.updated).toLocaleTimeString() + ' · ' + (d.venues || []).filter(v => v.ok).length + '/' + (d.venues || []).length + ' venues live · OI counted in BTC, so it only moves when positions open or close';
+    drawLeverage();
+  } catch (e) { document.getElementById('lev-read').textContent = 'Leverage feed error.'; }
+}
+function drawLeverage() {
+  const d = levState.d, cv = document.getElementById('lev-canvas');
+  if (!d || !cv) return;
+  const h = d.history || [];
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+  ctx.font = '9px Space Mono, monospace';
+  if (h.length < 2) { ctx.fillStyle = '#5a6480'; ctx.textAlign = 'center'; ctx.fillText('Building history — chart fills in over the next few minutes', W / 2, H / 2); return; }
+  const padL = 52, padR = 58, padT = 10, fundH = 28, padB = 16 + fundH, cw = W - padL - padR, ch = H - padT - padB;
+  const t0 = h[0].t, t1 = h[h.length - 1].t, X = t => padL + (t - t0) / Math.max(1, t1 - t0) * cw;
+  const rng = a => { let lo = Math.min(...a), hi = Math.max(...a); const m = (hi - lo) * 0.08 || hi * 0.001; return [lo - m, hi + m]; };
+  const [pl, ph] = rng(h.map(p => p.p)), [ol, oh] = rng(h.map(p => p.oi));
+  const YP = v => padT + (1 - (v - pl) / (ph - pl)) * ch, YO = v => padT + (1 - (v - ol) / (oh - ol)) * ch;
+  ctx.strokeStyle = 'rgba(255,255,255,.05)';
+  for (let i = 0; i <= 4; i++) { const y = padT + ch * i / 4; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = '#f7931a'; ctx.textAlign = 'right'; ctx.fillText(Math.round(ph - (ph - pl) * i / 4).toLocaleString(), padL - 6, y + 3);
+    ctx.fillStyle = '#6eb4ff'; ctx.textAlign = 'left'; ctx.fillText(Math.round((oh - (oh - ol) * i / 4) / 1000) + 'k ₿', W - padR + 6, y + 3); }
+  ctx.fillStyle = '#5a6480'; ctx.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) { const t = t0 + (t1 - t0) * i / 4; ctx.fillText(new Date(t).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}), X(t), H - 3); }
+  const line = (key, Y, col) => {
+    ctx.lineWidth = 1.6; ctx.strokeStyle = col;
+    const cut = h.findIndex(p => !p.bf), seg = (a, b, dash) => { if (b - a < 1) return; ctx.setLineDash(dash); ctx.beginPath();
+      for (let i = a; i <= b; i++) { const x = X(h[i].t), y = Y(h[i][key]); i === a ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); };
+    if (cut === -1) seg(0, h.length - 1, [4, 3]); else { seg(0, cut, [4, 3]); seg(cut, h.length - 1, []); }
+    ctx.setLineDash([]);
+  };
+  line('p', YP, '#f7931a'); line('oi', YO, '#6eb4ff');
+  // funding bars along the bottom (live samples only)
+  const fy = H - 16 - fundH / 2, fs = h.filter(p => p.f !== null && p.f !== undefined);
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.moveTo(padL, fy); ctx.lineTo(W - padR, fy); ctx.stroke();
+  if (fs.length) {
+    const fm = Math.max(0.0001, ...fs.map(p => Math.abs(p.f))), bw = Math.max(1, cw / Math.max(h.length, 1) * 0.8);
+    fs.forEach(p => { const bh = Math.abs(p.f) / fm * (fundH / 2 - 2); ctx.fillStyle = p.f >= 0 ? 'rgba(127,255,110,.6)' : 'rgba(255,77,110,.7)'; ctx.fillRect(X(p.t) - bw / 2, p.f >= 0 ? fy - bh : fy, bw, bh); });
+  }
+  ctx.fillStyle = '#5a6480'; ctx.textAlign = 'right'; ctx.fillText('FUND', padL - 6, fy + 3);
+}
+
 function startPriceFeed() {
+  fetchLeverage(); setInterval(fetchLeverage, 60000);
+  window.addEventListener('resize', drawLeverage);
   fetchCot(); fetchOilNews();
   setInterval(fetchOilNews, 5 * 60000);
   setInterval(fetchCot, 60 * 60000);

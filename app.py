@@ -68,6 +68,11 @@ try:
     app.register_blueprint(alerts_bp)
 except Exception as _e:
     print(f"phone alerts failed to start, continuing: {_e}")
+try:
+    from btc_leverage import init_btc_leverage
+    init_btc_leverage(app, requires_auth)   # BTC perps OI (in BTC), funding, liquidations
+except Exception as _e:
+    print(f"btc leverage panel failed to start, continuing: {_e}")
 
 
 # ---- Wintermute tracker (/wintermute) - whole blueprint behind the site password ----
