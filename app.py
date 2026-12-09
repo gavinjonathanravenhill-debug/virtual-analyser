@@ -53,6 +53,22 @@ init_reorder(app)
 from oil_intel import init_oil_intel, get_brent_candles, get_brent_price
 init_oil_intel(app, requires_auth)
 
+# ---- Phone alerts (Pushover) - /alerts page behind site password, webhook uses ALERT_WEBHOOK_SECRET ----
+try:
+    from alerts_routes import alerts_bp
+
+    @alerts_bp.before_request
+    def _alerts_auth():
+        if request.endpoint == "alerts.webhook":
+            return None
+        auth = request.authorization
+        if not auth or not check_auth(auth.password):
+            return Response("Login required", 401, {"WWW-Authenticate": "Basic realm=\"Virtual Analyser\""})
+
+    app.register_blueprint(alerts_bp)
+except Exception as _e:
+    print(f"phone alerts failed to start, continuing: {_e}")
+
 
 # ---- Wintermute tracker (/wintermute) - whole blueprint behind the site password ----
 from wintermute_routes import wintermute_bp
