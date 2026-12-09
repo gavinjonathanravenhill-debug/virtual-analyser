@@ -55,6 +55,7 @@ def _send(message, title, priority, sound, url=None, url_title=None,
     if priority == 2:
         data["retry"] = max(30, int(retry))       # Pushover minimum 30s
         data["expire"] = min(10800, int(expire))  # Pushover maximum 3h
+        data["tags"] = "va"                       # lets stop_ringing() cancel them all
     if url:
         data["url"] = url
         data["url_title"] = url_title or "Open"
@@ -98,3 +99,15 @@ def receipt_status(receipt):
         return r.json()
     except Exception as e:
         return {"status": 0, "error": str(e)}
+
+
+def stop_ringing():
+    """Cancel every emergency alert from this site that is still repeating."""
+    token = os.environ.get("PUSHOVER_APP_TOKEN")
+    try:
+        r = requests.post("https://api.pushover.net/1/receipts/cancel_by_tag/va.json",
+                          data={"token": token}, timeout=10)
+        body = r.json()
+        return {"ok": body.get("status") == 1, "cancelled": body.get("canceled", 0)}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}

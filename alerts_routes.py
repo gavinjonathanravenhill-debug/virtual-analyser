@@ -23,7 +23,7 @@ import json
 
 from flask import Blueprint, jsonify, request, render_template_string
 
-from alerts import ring_me, receipt_status
+from alerts import ring_me, receipt_status, stop_ringing
 import price_alerts
 
 alerts_bp = Blueprint("alerts", __name__)
@@ -33,8 +33,13 @@ price_alerts.start()
 @alerts_bp.route("/api/alerts/test", methods=["POST"])
 def test_alert():
     res = ring_me("Test alert from Virtual Analyser - tap to acknowledge",
-                  title="TEST", key="test", cooldown=10)
+                  title="TEST", key="test", cooldown=10, retry=30, expire=90)
     return jsonify(res), (200 if res.get("ok") else 400)
+
+
+@alerts_bp.route("/api/alerts/stop", methods=["POST"])
+def stop_alerts():
+    return jsonify(stop_ringing())
 
 
 @alerts_bp.route("/api/alerts/rules", methods=["GET"])
@@ -118,7 +123,8 @@ PAGE = r"""
 </style></head><body>
 <div class="row" style="justify-content:space-between">
   <div><h2>Phone Alerts</h2><div class="sub">Rings your phone (Pushover) until you acknowledge. <a href="/">&larr; Dashboard</a></div></div>
-  <button class="ring" id="ring-btn">&#128276; Test ring</button>
+  <div class="row"><button class="del" id="stop-btn" style="padding:10px 14px;font-size:15px">Stop ringing</button>
+  <button class="ring" id="ring-btn">&#128276; Test ring</button></div>
 </div>
 
 <div class="tiles" id="tiles"></div>
@@ -197,6 +203,8 @@ $('add').onclick=async()=>{
  if(j.ok){$('v1').value='';$('v2').value='';$('note').value=''} load()};
 $('ring-btn').onclick=async()=>{const r=await (await fetch('/api/alerts/test',{method:'POST',credentials:'same-origin'})).json();
  $('msg').textContent=r.ok?'Ringing your phone...':'Test failed: '+JSON.stringify(r.error||r.skipped)};
+$('stop-btn').onclick=async()=>{const r=await (await fetch('/api/alerts/stop',{method:'POST',credentials:'same-origin'})).json();
+ $('msg').textContent=r.ok?'Stopped all ringing alerts.':'Stop failed: '+JSON.stringify(r.error)};
 load(); setInterval(load,15000);
 </script></body></html>
 """
@@ -217,6 +225,8 @@ ALERT_BUTTON = """
   <a href="/alerts" title="Set price, % move and funding alerts"
     style="background:#2c3340;color:#fff;text-decoration:none;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.4)">
     Alerts</a>
+  <button id="ring-stop" title="Stop any alarm still repeating"
+    style="background:#2c3340;color:#fff;border:0;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)">Stop</button>
   </div>
   <div id="ring-msg" style="font-size:12px;color:#e6e6e6;background:rgba(0,0,0,.7);padding:4px 8px;border-radius:6px;display:none"></div>
 </div>
@@ -224,6 +234,10 @@ ALERT_BUTTON = """
 (function(){
   var b=document.getElementById('ring-btn'), m=document.getElementById('ring-msg');
   function say(t){ m.textContent=t; m.style.display='block'; }
+  document.getElementById('ring-stop').addEventListener('click', async function(){
+    try{ var j=await (await fetch('/api/alerts/stop',{method:'POST',credentials:'same-origin'})).json();
+      say(j.ok?'Stopped ringing':'Stop failed'); setTimeout(function(){m.style.display='none'},3000);}catch(e){ say('Error: '+e); }
+  });
   b.addEventListener('click', async function(){
     b.disabled=true; say('Ringing...');
     try{
