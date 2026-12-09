@@ -514,6 +514,13 @@ def check_levels(m):
             alert(("level",) + key,
                   f"🎯 <b>{lv['symbol'] or lv['mint'][:6]}</b> [{m.CHAIN}] entered your zone '{lv['name']}' "
                   f"({lv['low']:g} – {lv['high']:g}): now {lv['price']:g}")
+            try:   # also ring the phone (Pushover emergency, repeats until acknowledged)
+                from alerts import ring_me
+                ring_me(f"{lv['symbol'] or lv['mint'][:6]} [{m.CHAIN}] entered zone '{lv['name']}' "
+                        f"({lv['low']:g} - {lv['high']:g}): now {lv['price']:g}",
+                        title="PRICE ZONE", key=f"zone:{m.CHAIN}:{lv['id']}")
+            except Exception as e:
+                print(f"phone ring failed: {e}")
         if lv.get("source") == "page" and prev != lv["inside"]:
             with _db_lock, db() as c:
                 c.execute("UPDATE levels SET inside=? WHERE id=?", (1 if lv["inside"] else 0, lv["id"]))
