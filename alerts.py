@@ -25,6 +25,7 @@ RECEIPT_URL = "https://api.pushover.net/1/receipts/{receipt}.json?token={token}"
 
 _last_sent = {}
 _lock = threading.Lock()
+_receipts = []          # receipts of emergency alerts sent since start (for stop_ringing)
 
 
 def _cooldown_ok(key, cooldown):
@@ -64,6 +65,10 @@ def _send(message, title, priority, sound, url=None, url_title=None,
         r = requests.post(PUSHOVER_URL, data=data, timeout=10)
         body = r.json()
         if r.status_code == 200 and body.get("status") == 1:
+            if body.get("receipt"):
+                with _lock:
+                    _receipts.append(body["receipt"])
+                    del _receipts[:-50]
             return {"ok": True, "receipt": body.get("receipt")}
         return {"ok": False, "error": body.get("errors") or r.text}
     except Exception as e:
@@ -104,10 +109,22 @@ def receipt_status(receipt):
 def stop_ringing():
     """Cancel every emergency alert from this site that is still repeating."""
     token = os.environ.get("PUSHOVER_APP_TOKEN")
+    cancelled, errors = 0, []
     try:
         r = requests.post("https://api.pushover.net/1/receipts/cancel_by_tag/va.json",
                           data={"token": token}, timeout=10)
-        body = r.json()
-        return {"ok": body.get("status") == 1, "cancelled": body.get("canceled", 0)}
+        cancelled += int(r.json().get("canceled", 0) or 0)
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        errors.append(str(e))
+    with _lock:
+        pending = list(_receipts)
+    for rc in pending:
+        try:
+            requests.post(f"https://api.pushover.net/1/receipts/{rc}/cancel.json",
+                          data={"token": token}, timeout=10)
+        except Exception as e:
+            errors.append(str(e))
+    with _lock:
+        _receipts.clear()
+    return {"ok": not errors or cancelled > 0 or bool(pending), "cancelled": cancelled,
+            "receipts": len(pending), "errors": errors[:3]}
