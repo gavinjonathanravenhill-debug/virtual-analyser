@@ -69,6 +69,20 @@ try:
     init_alert_button(app)
 except Exception as _e:
     print(f"phone alerts failed to start, continuing: {_e}")
+
+# ---- MEXC futures account control (/mexc) - behind the site password ----
+try:
+    from mexc_routes import mexc_bp
+
+    @mexc_bp.before_request
+    def _mexc_auth():
+        auth = request.authorization
+        if not auth or not check_auth(auth.password):
+            return Response("Login required", 401, {"WWW-Authenticate": "Basic realm=\"Virtual Analyser\""})
+
+    app.register_blueprint(mexc_bp)
+except Exception as _e:
+    print(f"mexc panel failed to start, continuing: {_e}")
 try:
     from btc_leverage import init_btc_leverage
     init_btc_leverage(app, requires_auth)   # BTC perps OI (in BTC), funding, liquidations

@@ -225,6 +225,9 @@ ALERT_BUTTON = """
   <a href="/alerts" title="Set price, % move and funding alerts"
     style="background:#2c3340;color:#fff;text-decoration:none;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.4)">
     Alerts</a>
+  <a href="/mexc" title="MEXC futures account"
+    style="background:#2c3340;color:#fff;text-decoration:none;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.4)">
+    MEXC</a>
   <button id="ring-stop" title="Stop any alarm still repeating"
     style="background:#2c3340;color:#fff;border:0;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)">Stop</button>
   </div>
