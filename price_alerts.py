@@ -60,7 +60,7 @@ def list_rules():
         return [dict(r) for r in c.execute("SELECT * FROM rules ORDER BY id DESC")]
 
 
-def add_rule(coin, kind, value, value2=None, window=None, repeat=False, note=""):
+def _validate(coin, kind, value, value2, window):
     coin = str(coin).upper()
     if coin not in COINS:
         raise ValueError("coin must be one of " + ", ".join(COINS))
@@ -72,28 +72,53 @@ def add_rule(coin, kind, value, value2=None, window=None, repeat=False, note="")
         if value2 is None:
             raise ValueError("range needs a low and a high price")
         value, value2 = min(value, value2), max(value, value2)
+    else:
+        value2 = None
     if kind.startswith("pct"):
         window = int(window or 60)
         if value <= 0:
             raise ValueError("% move must be above 0")
     else:
         window = None
-    # don't fire instantly if the condition is already true when created: start disarmed
+    return coin, kind, value, value2, window
+
+
+def _start_armed(coin, kind, value, value2, window):
+    """Don't fire instantly if the condition is already true: start disarmed."""
     snap = _market.get(coin)
-    armed = 1
     if snap:
         try:
             if _condition({"coin": coin, "kind": kind, "value": value, "value2": value2,
                            "window": window}, snap)[0]:
-                armed = 0
+                return 0
         except Exception:
             pass
+    return 1
+
+
+def add_rule(coin, kind, value, value2=None, window=None, repeat=False, note=""):
+    coin, kind, value, value2, window = _validate(coin, kind, value, value2, window)
+    armed = _start_armed(coin, kind, value, value2, window)
     with _lock, db() as c:
         cur = c.execute("""INSERT INTO rules (coin, kind, value, value2, window, repeat, enabled,
                            armed, note, created) VALUES (?,?,?,?,?,?,1,?,?,?)""",
                         (coin, kind, value, value2, window, 1 if repeat else 0, armed,
                          (note or "")[:80], int(time.time())))
         return cur.lastrowid, bool(armed)
+
+
+def update_rule(rule_id, coin, kind, value, value2=None, window=None, repeat=False, note=""):
+    """Change an existing alert. It is switched on and re-armed with the new settings."""
+    coin, kind, value, value2, window = _validate(coin, kind, value, value2, window)
+    armed = _start_armed(coin, kind, value, value2, window)
+    with _lock, db() as c:
+        n = c.execute("""UPDATE rules SET coin=?, kind=?, value=?, value2=?, window=?, repeat=?,
+                         note=?, enabled=1, armed=? WHERE id=?""",
+                      (coin, kind, value, value2, window, 1 if repeat else 0,
+                       (note or "")[:80], armed, int(rule_id))).rowcount
+    if not n:
+        raise ValueError("alert not found")
+    return bool(armed)
 
 
 def set_enabled(rule_id, enabled):

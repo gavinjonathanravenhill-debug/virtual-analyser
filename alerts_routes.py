@@ -65,6 +65,18 @@ def create_rule():
         return jsonify({"ok": False, "error": str(e)}), 400
 
 
+@alerts_bp.route("/api/alerts/rules/<int:rid>", methods=["POST"])
+def edit_rule(rid):
+    d = request.get_json(silent=True) or {}
+    try:
+        armed = price_alerts.update_rule(rid, d.get("coin"), d.get("kind"), d.get("value"),
+                                         d.get("value2"), d.get("window"),
+                                         bool(d.get("repeat")), d.get("note", ""))
+        return jsonify({"ok": True, "id": rid, "armed": armed})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
 @alerts_bp.route("/api/alerts/rules/<int:rid>/toggle", methods=["POST"])
 def toggle_rule(rid):
     d = request.get_json(silent=True) or {}
@@ -157,6 +169,7 @@ PAGE = r"""
     <select id="rep"><option value="0">Once</option><option value="1">Repeat</option></select>
     <input class="note" id="note" placeholder="Note (optional)">
     <button class="add" id="add">Add alert</button>
+    <button class="del" id="cancel-edit" style="display:none;padding:10px 14px;font-size:15px">Cancel</button>
   </div>
   <div id="hint" class="sub" style="margin:8px 0 0"></div>
   <div id="msg"></div>
@@ -185,27 +198,42 @@ async function load(){
  $('tiles').innerHTML=d.coins.map(c=>{const m=d.market[c]||{};return `<div class="tile"><b>${c}</b>
    <div class="p">${fp(m.price)}</div><div class="s">15m ${pc(m.chg15_pct)} &middot; 1h ${pc(m.chg60_pct)} &middot; 24h ${pc(m.chg24_pct)}</div>
    <div class="s">Funding ${m.funding_pct==null?'-':`<span class="${m.funding_pct>=0?'up':'dn'}">${m.funding_pct.toFixed(4)}%</span>`}</div></div>`}).join('');
+ RULES={};d.rules.forEach(r=>RULES[r.id]=r);
  $('rules').innerHTML=d.rules.length?d.rules.map(r=>`<tr class="${r.enabled?'':'off'}">
    <td><label class="sw"><input type="checkbox" ${r.enabled?'checked':''} onchange="tog(${r.id},this.checked)"><span class="sl"></span></label></td>
    <td><b>${r.coin}</b></td>
    <td>${r.desc} <span class="tag">${r.repeat?'repeat':'once'}</span>${r.note?`<div class="sub" style="margin:0">${r.note}</div>`:''}</td>
    <td class="hide-m sub" style="margin:0">${r.now||''}</td>
    <td class="hide-m sub" style="margin:0">${r.fired_count?r.fired_count+'x, '+ago(r.last_fired):'-'}</td>
-   <td><button class="del" onclick="del(${r.id})">Delete</button></td></tr>`).join('')
+   <td style="white-space:nowrap"><button class="del" onclick="edit(${r.id})">Edit</button> <button class="del" onclick="del(${r.id})">Delete</button></td></tr>`).join('')
   :'<tr><td colspan="6" class="sub">No alerts yet - add one above.</td></tr>';
 }
 async function tog(id,on){await fetch(`/api/alerts/rules/${id}/toggle`,{method:'POST',credentials:'same-origin',
  headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:on})});load()}
 async function del(id){if(!confirm('Delete this alert?'))return;
  await fetch(`/api/alerts/rules/${id}`,{method:'DELETE',credentials:'same-origin'});load()}
+let RULES={}, EDIT=null;
+function resetForm(){EDIT=null;$('add').textContent='Add alert';$('cancel-edit').style.display='none';
+ $('v1').value='';$('v2').value='';$('note').value='';$('rep').value='0'}
+function edit(id){const r=RULES[id]; if(!r)return; EDIT=id;
+ $('coin').value=r.coin;$('kind').value=r.kind;form();
+ $('v1').value=r.value;$('v2').value=r.value2==null?'':r.value2;
+ if(r.window)$('win').value=String(r.window);
+ $('rep').value=r.repeat?'1':'0';$('note').value=r.note||'';
+ $('add').textContent='Save changes';$('cancel-edit').style.display='';
+ $('msg').textContent='Editing '+r.coin+' alert - change it and tap Save changes.';
+ window.scrollTo({top:0,behavior:'smooth'})}
+$('cancel-edit').onclick=()=>{resetForm();$('msg').textContent=''};
 $('add').onclick=async()=>{
  const body={coin:$('coin').value,kind:$('kind').value,value:$('v1').value,value2:$('v2').value,
   window:$('win').value,repeat:$('rep').value==='1',note:$('note').value};
  if(body.value===''){$('msg').textContent='Enter a value first.';return}
- const j=await (await fetch('/api/alerts/rules',{method:'POST',credentials:'same-origin',
+ const url=EDIT?'/api/alerts/rules/'+EDIT:'/api/alerts/rules';
+ const j=await (await fetch(url,{method:'POST',credentials:'same-origin',
   headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
- $('msg').textContent=j.ok?(j.armed?'Alert added.':'Alert added - condition is already true now, so it will ring the next time it happens.'):'Error: '+j.error;
- if(j.ok){$('v1').value='';$('v2').value='';$('note').value=''} load()};
+ const what=EDIT?'Alert updated':'Alert added';
+ $('msg').textContent=j.ok?(j.armed?what+'.':what+' - condition is already true now, so it will ring the next time it happens.'):'Error: '+j.error;
+ if(j.ok)resetForm(); load()};
 $('ring-btn').onclick=async()=>{const r=await (await fetch('/api/alerts/test',{method:'POST',credentials:'same-origin'})).json();
  $('msg').textContent=r.ok?'Ringing your phone...':'Test failed: '+JSON.stringify(r.error||r.skipped)};
 $('stop-btn').onclick=async()=>{const r=await (await fetch('/api/alerts/stop',{method:'POST',credentials:'same-origin'})).json();
