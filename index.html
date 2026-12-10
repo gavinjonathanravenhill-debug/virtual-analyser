@@ -10,7 +10,9 @@
 body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
 body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(127,255,110,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(127,255,110,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
 .wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:40px 24px}
-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:16px}
+header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;flex-wrap:nowrap;gap:16px}
+#top-nav{flex:1;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-content:flex-start}
+@media(max-width:760px){header{flex-wrap:wrap}#top-nav{justify-content:flex-start}}
 .brand-label{font-family:var(--mono);font-size:10px;letter-spacing:4px;color:var(--muted);text-transform:uppercase}
 .brand-title{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1}
 .brand-title span{color:var(--accent)}
@@ -186,72 +188,22 @@ input:focus{border-color:var(--accent)}
   mxHdr(); setInterval(mxHdr,5000);
 })();
 </script>
-<a href="/crypto-movers" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">📊 Movers</a>
-  <a href="/perps" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">⚡ Perps</a>
-  <a href="/listings" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">🛰 Listings</a>
-  <a href="/compare" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">⚖ BTC vs ETH</a>
-  <a href="/wintermute" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">🐋 Wintermute</a>
-  <a href="/solana" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">◎ Solana wallets</a>
-  <a href="/ethereum" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">Ξ Ethereum wallets</a>
-  <a href="/base" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">🔵 Base wallets</a>
-  <a href="/bsc" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">🟡 BNB wallets</a>
-  <a href="/alerts" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">🔔 Alerts</a>
-  <a href="/mexc" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">⚡ MEXC</a>
-  <a href="/robinhood" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">🪶 Robinhood wallets</a><div class="live-badge"><div class="live-dot"></div>LIVE · LOCAL SERVER</div>
+<nav id="top-nav">
+<a href="/crypto-movers" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">📊 Movers</a>
+  <a href="/perps" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">⚡ Perps</a>
+  <a href="/listings" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">🛰 Listings</a>
+  <a href="/compare" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">⚖ BTC vs ETH</a>
+  <a href="/wintermute" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">🐋 Wintermute</a>
+  <a href="/solana" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">◎ Solana wallets</a>
+  <a href="/ethereum" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">Ξ Ethereum wallets</a>
+  <a href="/base" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">🔵 Base wallets</a>
+  <a href="/bsc" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">🟡 BNB wallets</a>
+  <a href="/alerts" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">🔔 Alerts</a>
+  <a href="/mexc" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">⚡ MEXC</a>
+  <a href="/robinhood" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:6px 10px;border-radius:4px;text-decoration:none;white-space:nowrap;">🪶 Robinhood wallets</a><div class="live-badge" style="padding:6px 10px"><div class="live-dot"></div>LIVE · LOCAL SERVER</div>
+</nav>
 </header>
 
-<!-- UK / US markets (Yahoo Finance) -->
-<div id="mk-panel" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:18px">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-    <div style="font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--muted)">UK · US MARKETS</div>
-    <div style="display:flex;gap:6px;align-items:center">
-      <input id="mk-add" placeholder="Add ticker e.g. AAPL, LLOY.L" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-family:var(--mono);font-size:11px;width:190px">
-      <button id="mk-add-btn" style="background:transparent;color:var(--accent);border:1px solid rgba(127,255,110,.3);border-radius:4px;padding:6px 10px;font-family:var(--mono);font-size:11px;cursor:pointer">+ ADD</button>
-    </div>
-  </div>
-  <div id="mk-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px"></div>
-  <div id="mk-msg" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px"></div>
-</div>
-<script>
-(function(){
-  function nf(n,d){return n==null?'—':Number(n).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
-  function spark(a,up){
-    if(!a||a.length<2)return '';
-    var mn=Math.min.apply(null,a),mx=Math.max.apply(null,a),w=120,h=24,r=(mx-mn)||1;
-    var pts=a.map(function(v,i){return (i/(a.length-1)*w).toFixed(1)+','+(h-(v-mn)/r*h).toFixed(1)}).join(' ');
-    return '<svg width="100%" height="24" viewBox="0 0 120 24" preserveAspectRatio="none"><polyline fill="none" stroke="'+(up?'#7fff6e':'#ff4d6e')+'" stroke-width="1.3" points="'+pts+'"/></svg>';
-  }
-  function tile(it){
-    var up=(it.chg_pct||0)>=0, c=it.chg_pct==null?'var(--muted)':(up?'#7fff6e':'#ff4d6e');
-    var dec=it.price!=null&&it.price<10?4:2;
-    var tag=it.group==='Watch'?'<span data-rm="'+it.symbol+'" title="Remove" style="cursor:pointer;color:var(--muted);margin-left:4px">✕</span>':'';
-    return '<div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px">'+
-      '<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--muted)">'+
-        '<span title="'+it.symbol+'">'+(it.group==='Watch'?'':it.group+' · ')+it.label+'</span>'+
-        '<span><span style="color:'+(it.open?'#7fff6e':'var(--muted)')+'">●</span>'+tag+'</span></div>'+
-      (it.error?'<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px">no data</div>':
-      '<div style="font-family:var(--mono);font-size:16px;font-weight:700;margin-top:3px">'+nf(it.price,dec)+'</div>'+
-      '<div style="font-family:var(--mono);font-size:11px;color:'+c+'">'+(it.chg_pct==null?'—':(up?'+':'')+nf(it.chg_pct,2)+'%')+'</div>'+
-      spark(it.spark,up))+'</div>';
-  }
-  async function load(){
-    try{
-      var j=await (await fetch('/api/markets',{credentials:'same-origin'})).json();
-      document.getElementById('mk-grid').innerHTML=j.items.map(tile).join('');
-    }catch(e){}
-  }
-  async function watch(body){
-    var m=document.getElementById('mk-msg');
-    var j=await (await fetch('/api/markets/watch',{method:'POST',credentials:'same-origin',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
-    m.textContent=j.ok?'':j.error; load();
-  }
-  document.getElementById('mk-add-btn').onclick=function(){var v=document.getElementById('mk-add').value.trim();if(v){document.getElementById('mk-add').value='';watch({add:v})}};
-  document.getElementById('mk-add').onkeydown=function(e){if(e.key==='Enter')document.getElementById('mk-add-btn').click()};
-  document.getElementById('mk-grid').onclick=function(e){var s=e.target.getAttribute('data-rm');if(s)watch({remove:s})};
-  load(); setInterval(load,60000);
-})();
-</script>
 
 <!-- Price panel -->
 <div class="price-panel">
@@ -317,6 +269,59 @@ input:focus{border-color:var(--accent)}
   <div class="ss" id="gf-updated" style="margin-top:10px;font-size:10px">Loading GammaFlip data…</div>
 </div>
 
+
+<!-- UK / US markets (Yahoo Finance) -->
+<div id="mk-panel" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <div style="font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--muted)">UK · US MARKETS</div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input id="mk-add" placeholder="Add ticker e.g. AAPL, LLOY.L" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-family:var(--mono);font-size:11px;width:190px">
+      <button id="mk-add-btn" style="background:transparent;color:var(--accent);border:1px solid rgba(127,255,110,.3);border-radius:4px;padding:6px 10px;font-family:var(--mono);font-size:11px;cursor:pointer">+ ADD</button>
+    </div>
+  </div>
+  <div id="mk-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px"></div>
+  <div id="mk-msg" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px"></div>
+</div>
+<script>
+(function(){
+  function nf(n,d){return n==null?'—':Number(n).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
+  function spark(a,up){
+    if(!a||a.length<2)return '';
+    var mn=Math.min.apply(null,a),mx=Math.max.apply(null,a),w=120,h=24,r=(mx-mn)||1;
+    var pts=a.map(function(v,i){return (i/(a.length-1)*w).toFixed(1)+','+(h-(v-mn)/r*h).toFixed(1)}).join(' ');
+    return '<svg width="100%" height="24" viewBox="0 0 120 24" preserveAspectRatio="none"><polyline fill="none" stroke="'+(up?'#7fff6e':'#ff4d6e')+'" stroke-width="1.3" points="'+pts+'"/></svg>';
+  }
+  function tile(it){
+    var up=(it.chg_pct||0)>=0, c=it.chg_pct==null?'var(--muted)':(up?'#7fff6e':'#ff4d6e');
+    var dec=it.price!=null&&it.price<10?4:2;
+    var tag=it.group==='Watch'?'<span data-rm="'+it.symbol+'" title="Remove" style="cursor:pointer;color:var(--muted);margin-left:4px">✕</span>':'';
+    return '<div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px">'+
+      '<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--muted)">'+
+        '<span title="'+it.symbol+'">'+(it.group==='Watch'?'':it.group+' · ')+it.label+'</span>'+
+        '<span><span style="color:'+(it.open?'#7fff6e':'var(--muted)')+'">●</span>'+tag+'</span></div>'+
+      (it.error?'<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px">no data</div>':
+      '<div style="font-family:var(--mono);font-size:16px;font-weight:700;margin-top:3px">'+nf(it.price,dec)+'</div>'+
+      '<div style="font-family:var(--mono);font-size:11px;color:'+c+'">'+(it.chg_pct==null?'—':(up?'+':'')+nf(it.chg_pct,2)+'%')+'</div>'+
+      spark(it.spark,up))+'</div>';
+  }
+  async function load(){
+    try{
+      var j=await (await fetch('/api/markets',{credentials:'same-origin'})).json();
+      document.getElementById('mk-grid').innerHTML=j.items.map(tile).join('');
+    }catch(e){}
+  }
+  async function watch(body){
+    var m=document.getElementById('mk-msg');
+    var j=await (await fetch('/api/markets/watch',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    m.textContent=j.ok?'':j.error; load();
+  }
+  document.getElementById('mk-add-btn').onclick=function(){var v=document.getElementById('mk-add').value.trim();if(v){document.getElementById('mk-add').value='';watch({add:v})}};
+  document.getElementById('mk-add').onkeydown=function(e){if(e.key==='Enter')document.getElementById('mk-add-btn').click()};
+  document.getElementById('mk-grid').onclick=function(e){var s=e.target.getAttribute('data-rm');if(s)watch({remove:s})};
+  load(); setInterval(load,60000);
+})();
+</script>
 
 <!-- BTC leverage: perps OI (in BTC), funding, liquidations -->
 <div class="card" id="lev-card" style="margin-bottom:18px">
