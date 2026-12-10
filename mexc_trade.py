@@ -216,3 +216,14 @@ def cancel_all(symbol=""):
 def change_leverage(position_id, leverage):
     return _private("POST", "/api/v1/private/position/change_leverage",
                     body={"positionId": int(position_id), "leverage": int(leverage)})
+
+
+def summary():
+    """Light call for the dashboard header: USDT equity + unrealised PnL."""
+    a = next((x for x in (_private("GET", "/api/v1/private/account/assets") or [])
+              if x.get("currency") == "USDT"), {})
+    upnl = a.get("unrealized")
+    if upnl is None:
+        upnl = sum(p.get("upnl") or 0 for p in positions())
+    return {"equity": float(a.get("equity") or 0), "available": float(a.get("availableBalance") or 0),
+            "position_margin": float(a.get("positionMargin") or 0), "upnl": float(upnl or 0)}

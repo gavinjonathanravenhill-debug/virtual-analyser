@@ -139,6 +139,26 @@ input:focus{border-color:var(--accent)}
 <div class="wrap">
 <header>
 <div><div class="brand-label">Macro Intelligence · Local</div><h1 class="brand-title">MACRO <span>·</span> Analysis</h1></div>
+<a href="/mexc" id="mx-hdr" title="MEXC futures account" style="display:flex;gap:18px;align-items:center;text-decoration:none;border:1px solid rgba(127,255,110,.2);border-radius:6px;padding:8px 14px;font-family:var(--mono)">
+  <div><div style="font-size:9px;letter-spacing:2px;color:var(--muted)">MEXC EQUITY</div><div id="mx-eq" style="font-size:20px;font-weight:700;color:#e6e6e6">–</div></div>
+  <div><div style="font-size:9px;letter-spacing:2px;color:var(--muted)">UNREALISED PNL</div><div id="mx-upnl" style="font-size:20px;font-weight:700;color:#e6e6e6">–</div></div>
+</a>
+<script>
+(function(){
+  function fmt(n){return Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+  async function mxHdr(){
+    try{
+      var j=await (await fetch('/api/mexc/summary',{credentials:'same-origin'})).json();
+      if(!j.ok){document.getElementById('mx-eq').textContent='n/a';return}
+      var d=j.data, u=document.getElementById('mx-upnl');
+      document.getElementById('mx-eq').textContent='$'+fmt(d.equity);
+      u.textContent=(d.upnl>=0?'+$':'-$')+fmt(Math.abs(d.upnl));
+      u.style.color=d.upnl>0?'#30a46c':(d.upnl<0?'#e5484d':'#e6e6e6');
+    }catch(e){}
+  }
+  mxHdr(); setInterval(mxHdr,5000);
+})();
+</script>
 <a href="/crypto-movers" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">📊 Movers</a>
 <a href="/mexc" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">⚡ MEXC</a>
   <a href="/perps" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">⚡ Perps</a>

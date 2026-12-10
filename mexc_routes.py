@@ -46,6 +46,11 @@ def account():
     return _run(f)
 
 
+@mexc_bp.route("/api/mexc/summary")
+def mexc_summary():
+    return _run(mx.summary)
+
+
 @mexc_bp.route("/api/mexc/ticker/<symbol>")
 def tick(symbol):
     return _run(lambda: {"ticker": mx.ticker(symbol), "contract": {
