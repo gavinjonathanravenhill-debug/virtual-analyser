@@ -55,7 +55,7 @@ init_oil_intel(app, requires_auth)
 
 # ---- Phone alerts (Pushover) - /alerts page behind site password, webhook uses ALERT_WEBHOOK_SECRET ----
 try:
-    from alerts_routes import alerts_bp, init_alert_button, init_alert_flash
+    from alerts_routes import alerts_bp, init_alert_flash
 
     @alerts_bp.before_request
     def _alerts_auth():
@@ -66,7 +66,6 @@ try:
             return Response("Login required", 401, {"WWW-Authenticate": "Basic realm=\"Virtual Analyser\""})
 
     app.register_blueprint(alerts_bp)
-    init_alert_button(app)
     init_alert_flash(app)
 except Exception as _e:
     print(f"phone alerts failed to start, continuing: {_e}")
