@@ -219,11 +219,17 @@ def change_leverage(position_id, leverage):
 
 
 def summary():
-    """Light call for the dashboard header: USDT equity + unrealised PnL."""
+    """Light call for the dashboard header: USDT equity, unrealised PnL and open positions."""
     a = next((x for x in (_private("GET", "/api/v1/private/account/assets") or [])
               if x.get("currency") == "USDT"), {})
+    pos = positions()
     upnl = a.get("unrealized")
     if upnl is None:
-        upnl = sum(p.get("upnl") or 0 for p in positions())
+        upnl = sum(p.get("upnl") or 0 for p in pos)
     return {"equity": float(a.get("equity") or 0), "available": float(a.get("availableBalance") or 0),
-            "position_margin": float(a.get("positionMargin") or 0), "upnl": float(upnl or 0)}
+            "position_margin": float(a.get("positionMargin") or 0), "upnl": float(upnl or 0),
+            "positions": [{"positionId": p.get("positionId"), "symbol": p.get("symbol"),
+                           "side": p.get("side"), "leverage": p.get("leverage"),
+                           "vol": p.get("holdVol"), "entry": p.get("holdAvgPrice"),
+                           "mark": p.get("mark"), "upnl": p.get("upnl"), "roe": p.get("roe")}
+                          for p in pos if not p.get("error")]}

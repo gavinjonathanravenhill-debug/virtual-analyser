@@ -139,23 +139,51 @@ input:focus{border-color:var(--accent)}
 <div class="wrap">
 <header>
 <div><div class="brand-label">Macro Intelligence · Local</div><h1 class="brand-title">MACRO <span>·</span> Analysis</h1></div>
-<a href="/mexc" id="mx-hdr" title="MEXC futures account" style="display:flex;gap:18px;align-items:center;text-decoration:none;border:1px solid rgba(127,255,110,.2);border-radius:6px;padding:8px 14px;font-family:var(--mono)">
-  <div><div style="font-size:9px;letter-spacing:2px;color:var(--muted)">MEXC EQUITY</div><div id="mx-eq" style="font-size:20px;font-weight:700;color:#e6e6e6">–</div></div>
-  <div><div style="font-size:9px;letter-spacing:2px;color:var(--muted)">UNREALISED PNL</div><div id="mx-upnl" style="font-size:20px;font-weight:700;color:#e6e6e6">–</div></div>
-</a>
+<div id="mx-hdr" style="border:1px solid rgba(127,255,110,.2);border-radius:6px;padding:8px 14px;font-family:var(--mono);min-width:260px">
+  <a href="/mexc" title="Open MEXC panel" style="display:flex;gap:18px;align-items:center;text-decoration:none">
+    <div><div style="font-size:9px;letter-spacing:2px;color:var(--muted)">MEXC EQUITY</div><div id="mx-eq" style="font-size:20px;font-weight:700;color:#e6e6e6">–</div></div>
+    <div><div style="font-size:9px;letter-spacing:2px;color:var(--muted)">UNREALISED PNL</div><div id="mx-upnl" style="font-size:20px;font-weight:700;color:#e6e6e6">–</div></div>
+  </a>
+  <div id="mx-pos" style="margin-top:6px;font-size:11px"></div>
+  <div id="mx-msg" style="font-size:10px;color:var(--muted);margin-top:4px"></div>
+</div>
 <script>
 (function(){
+  var armed={};
   function fmt(n){return Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function money(n){return (n>=0?'+$':'-$')+fmt(Math.abs(n))}
+  function col(n){return n>0?'#30a46c':(n<0?'#e5484d':'#e6e6e6')}
   async function mxHdr(){
     try{
       var j=await (await fetch('/api/mexc/summary',{credentials:'same-origin'})).json();
       if(!j.ok){document.getElementById('mx-eq').textContent='n/a';return}
       var d=j.data, u=document.getElementById('mx-upnl');
       document.getElementById('mx-eq').textContent='$'+fmt(d.equity);
-      u.textContent=(d.upnl>=0?'+$':'-$')+fmt(Math.abs(d.upnl));
-      u.style.color=d.upnl>0?'#30a46c':(d.upnl<0?'#e5484d':'#e6e6e6');
+      u.textContent=money(d.upnl); u.style.color=col(d.upnl);
+      var box=document.getElementById('mx-pos');
+      if(box.contains(document.activeElement)) return;
+      box.innerHTML=(d.positions||[]).map(function(p){
+        var a=armed[p.positionId];
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid rgba(255,255,255,.06)">'+
+          '<span style="color:#e6e6e6">'+p.symbol.replace('_USDT','')+' <span style="color:'+(p.side==='LONG'?'#30a46c':'#e5484d')+'">'+p.side+'</span> '+p.leverage+'x</span>'+
+          '<span style="color:'+col(p.upnl)+'">'+money(p.upnl||0)+(p.roe!=null?' ('+p.roe.toFixed(1)+'%)':'')+'</span>'+
+          '<button data-id="'+p.positionId+'" class="mx-close" style="background:'+(a?'#e5484d':'#2c3340')+';color:#fff;border:0;border-radius:4px;padding:4px 8px;font-size:10px;font-family:var(--mono);cursor:pointer">'+(a?'CONFIRM':'CLOSE')+'</button></div>';
+      }).join('');
     }catch(e){}
   }
+  document.getElementById('mx-pos').addEventListener('click', async function(ev){
+    var b=ev.target.closest('.mx-close'); if(!b) return;
+    var id=b.getAttribute('data-id'), m=document.getElementById('mx-msg');
+    if(!armed[id]){ armed[id]=true; b.textContent='CONFIRM'; b.style.background='#e5484d';
+      setTimeout(function(){ delete armed[id]; mxHdr(); },4000); return; }
+    delete armed[id]; b.disabled=true; b.textContent='...';
+    try{
+      var r=await (await fetch('/api/mexc/close',{method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json','X-VA-Trade':'1'},body:JSON.stringify({positionId:id})})).json();
+      m.textContent=r.ok?'Position closed':'Close failed: '+r.error; m.style.color=r.ok?'#30a46c':'#e5484d';
+    }catch(e){ m.textContent='Close failed'; }
+    mxHdr();
+  });
   mxHdr(); setInterval(mxHdr,5000);
 })();
 </script>
