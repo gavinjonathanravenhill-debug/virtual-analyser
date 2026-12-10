@@ -52,6 +52,11 @@ from reorder import init_reorder
 init_reorder(app)
 from oil_intel import init_oil_intel, get_brent_candles, get_brent_price
 init_oil_intel(app, requires_auth)
+try:
+    from markets import init_markets
+    init_markets(app, requires_auth)      # UK / US markets strip (Yahoo Finance)
+except Exception as _e:
+    print(f"markets panel failed to start, continuing: {_e}")
 
 # ---- Phone alerts (Pushover) - /alerts page behind site password, webhook uses ALERT_WEBHOOK_SECRET ----
 try:

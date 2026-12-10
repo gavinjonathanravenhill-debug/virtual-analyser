@@ -138,7 +138,6 @@ input:focus{border-color:var(--accent)}
 <body>
 <div class="wrap">
 <header>
-<div><div class="brand-label">Macro Intelligence · Local</div><h1 class="brand-title">MACRO <span>·</span> Analysis</h1></div>
 <div id="mx-hdr" style="border:1px solid rgba(127,255,110,.2);border-radius:6px;padding:8px 14px;font-family:var(--mono);min-width:260px">
   <a href="/mexc" title="Open MEXC panel" style="display:flex;gap:18px;align-items:center;text-decoration:none">
     <div><div style="font-size:9px;letter-spacing:2px;color:var(--muted)">MEXC EQUITY</div><div id="mx-eq" style="font-size:20px;font-weight:700;color:#e6e6e6">–</div></div>
@@ -200,6 +199,59 @@ input:focus{border-color:var(--accent)}
   <a href="/mexc" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">⚡ MEXC</a>
   <a href="/robinhood" style="color:var(--accent);font-family:var(--mono);font-size:11px;border:1px solid rgba(127,255,110,.2);padding:8px 14px;border-radius:4px;text-decoration:none;margin-right:8px;">🪶 Robinhood wallets</a><div class="live-badge"><div class="live-dot"></div>LIVE · LOCAL SERVER</div>
 </header>
+
+<!-- UK / US markets (Yahoo Finance) -->
+<div id="mk-panel" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <div style="font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--muted)">UK · US MARKETS</div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input id="mk-add" placeholder="Add ticker e.g. AAPL, LLOY.L" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-family:var(--mono);font-size:11px;width:190px">
+      <button id="mk-add-btn" style="background:transparent;color:var(--accent);border:1px solid rgba(127,255,110,.3);border-radius:4px;padding:6px 10px;font-family:var(--mono);font-size:11px;cursor:pointer">+ ADD</button>
+    </div>
+  </div>
+  <div id="mk-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px"></div>
+  <div id="mk-msg" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px"></div>
+</div>
+<script>
+(function(){
+  function nf(n,d){return n==null?'—':Number(n).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d})}
+  function spark(a,up){
+    if(!a||a.length<2)return '';
+    var mn=Math.min.apply(null,a),mx=Math.max.apply(null,a),w=120,h=24,r=(mx-mn)||1;
+    var pts=a.map(function(v,i){return (i/(a.length-1)*w).toFixed(1)+','+(h-(v-mn)/r*h).toFixed(1)}).join(' ');
+    return '<svg width="100%" height="24" viewBox="0 0 120 24" preserveAspectRatio="none"><polyline fill="none" stroke="'+(up?'#7fff6e':'#ff4d6e')+'" stroke-width="1.3" points="'+pts+'"/></svg>';
+  }
+  function tile(it){
+    var up=(it.chg_pct||0)>=0, c=it.chg_pct==null?'var(--muted)':(up?'#7fff6e':'#ff4d6e');
+    var dec=it.price!=null&&it.price<10?4:2;
+    var tag=it.group==='Watch'?'<span data-rm="'+it.symbol+'" title="Remove" style="cursor:pointer;color:var(--muted);margin-left:4px">✕</span>':'';
+    return '<div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px">'+
+      '<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--muted)">'+
+        '<span title="'+it.symbol+'">'+(it.group==='Watch'?'':it.group+' · ')+it.label+'</span>'+
+        '<span><span style="color:'+(it.open?'#7fff6e':'var(--muted)')+'">●</span>'+tag+'</span></div>'+
+      (it.error?'<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px">no data</div>':
+      '<div style="font-family:var(--mono);font-size:16px;font-weight:700;margin-top:3px">'+nf(it.price,dec)+'</div>'+
+      '<div style="font-family:var(--mono);font-size:11px;color:'+c+'">'+(it.chg_pct==null?'—':(up?'+':'')+nf(it.chg_pct,2)+'%')+'</div>'+
+      spark(it.spark,up))+'</div>';
+  }
+  async function load(){
+    try{
+      var j=await (await fetch('/api/markets',{credentials:'same-origin'})).json();
+      document.getElementById('mk-grid').innerHTML=j.items.map(tile).join('');
+    }catch(e){}
+  }
+  async function watch(body){
+    var m=document.getElementById('mk-msg');
+    var j=await (await fetch('/api/markets/watch',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    m.textContent=j.ok?'':j.error; load();
+  }
+  document.getElementById('mk-add-btn').onclick=function(){var v=document.getElementById('mk-add').value.trim();if(v){document.getElementById('mk-add').value='';watch({add:v})}};
+  document.getElementById('mk-add').onkeydown=function(e){if(e.key==='Enter')document.getElementById('mk-add-btn').click()};
+  document.getElementById('mk-grid').onclick=function(e){var s=e.target.getAttribute('data-rm');if(s)watch({remove:s})};
+  load(); setInterval(load,60000);
+})();
+</script>
 
 <!-- Price panel -->
 <div class="price-panel">
